@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>MM Cloth Tracker</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body {
+      font-family: Arial;
+      padding: 20px;
+      background: #f5f5f5;
+    }
+    h1 {
+      text-align: center;
+    }
+    input, button {
+      padding: 10px;
+      margin: 5px;
+      width: 100%;
+    }
+    .card {
+      background: white;
+      padding: 10px;
+      margin-top: 10px;
+      border-radius: 10px;
+    }
+    .share-btn {
+      background: green;
+      color: white;
+    }
+  </style>
+</head>
+<body>
+
+<h1>👕 MM Cloth Tracker</h1>
+
+<!-- Form -->
+<input type="text" id="name" placeholder="Worker Name">
+<input type="number" id="given" placeholder="Clothes Given">
+<input type="number" id="returned" placeholder="Clothes Returned">
+<input type="number" id="amount" placeholder="Amount Paid">
+
+<button onclick="addWorker()">➕ Add Worker</button>
+
+<h2>📋 Worker List</h2>
+<div id="list"></div>
+
+<hr>
+
+<!-- Share Buttons -->
+<button class="share-btn" onclick="shareApp()">📤 Share App</button>
+<button onclick="copyLink()">🔗 Copy Link</button>
+<a id="whatsappShare" target="_blank">
+  <button>📲 Share on WhatsApp</button>
+</a>
+
+<!-- Firebase -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-app.js";
+import { getFirestore, addDoc, collection, getDocs } from "https://www.gstatic.com/firebasejs/12.11.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "mm-cloth.firebaseapp.com",
+  projectId: "mm-cloth",
+  storageBucket: "mm-cloth.firebasestorage.app",
+  messagingSenderId: "917969018879",
+  appId: "1:917969018879:web:8e669dc722ee40be8491ca"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+// Add Worker
+window.addWorker = async function () {
+  const name = document.getElementById("name").value;
+  const given = Number(document.getElementById("given").value);
+  const returned = Number(document.getElementById("returned").value);
+  const amount = Number(document.getElementById("amount").value);
+
+  const pending = given - returned;
+
+  await addDoc(collection(db, "workers"), {
+    name,
+    given,
+    returned,
+    pending,
+    amount
+  });
+
+  alert("Saved!");
+  loadData();
+};
+
+// Load Data
+async function loadData() {
+  const querySnapshot = await getDocs(collection(db, "workers"));
+  const list = document.getElementById("list");
+  list.innerHTML = "";
+
+  querySnapshot.forEach((doc) => {
+    const d = doc.data();
+
+    list.innerHTML += `
+      <div class="card">
+        <b>${d.name}</b><br>
+        Given: ${d.given} <br>
+        Returned: ${d.returned} <br>
+        Pending: ${d.pending} <br>
+        Amount: ₹${d.amount}
+      </div>
+    `;
+  });
+}
+
+loadData();
+</script>
+
+<!-- Share Script -->
+<script>
+function shareApp() {
+  if (navigator.share) {
+    navigator.share({
+      title: "MM Cloth Tracker",
+      text: "Use this cloth tracker 👇",
+      url: window.location.href
+    });
+  } else {
+    alert("Copy link manually: " + window.location.href);
+  }
+}
+
+function copyLink() {
+  navigator.clipboard.writeText(window.location.href);
+  alert("Link copied!");
+}
+
+// WhatsApp link
+document.getElementById("whatsappShare").href =
+  "https://wa.me/?text=" + encodeURIComponent(
+    "Ye mera cloth tracker hai 👇\n" + window.location.href
+  );
+</script>
+
+</body>
+</html>
